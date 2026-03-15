@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>accuval.ai — Continuous AI Evaluation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   DESIGN TOKENS — HIGH CONTRAST MONOCHROME
+   ============================================ */
+:root {
+  /* Backgrounds — dark but layered */
+  --bg0: #0D0D0D;
+  --bg1: #141414;
+  --bg2: #1A1A1A;
+  --bg3: #222222;
+  --bg4: #2A2A2A;
+
+  /* Text — all meeting WCAG AA */
+  --text-primary:   #F2F2F2;   /* headings, key labels */
+  --text-secondary: #C4C4C4;   /* body copy */
+  --text-muted:     #8A8A8A;   /* captions, meta */
+  --text-faint:     #555555;   /* dividers, decorative */
+
+  /* Borders */
+  --b0: rgba(255,255,255,0.06);
+  --b1: rgba(255,255,255,0.11);
+  --b2: rgba(255,255,255,0.20);
+  --b3: rgba(255,255,255,0.35);
+
+  /* Accent — clean white glow only */
+  --accent: #FFFFFF;
+  --accent-glow: rgba(255,255,255,0.08);
+
+  /* Step accent colours (muted) */
+  --c1: #6B7EFF;  /* ingest  — soft blue  */
+  --c2: #4ECDC4;  /* generate— teal       */
+  --c3: #F7C948;  /* evaluate— amber      */
+  --c4: #E06C75;  /* monitor — coral      */
+
+  --font: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --ease: cubic-bezier(.4,0,.2,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ===== RESET ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg0);color:var(--text-secondary);font-family:var(--font);font-size:16px;line-height:1.65;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+ul{list-style:none}
+button{cursor:pointer;font-family:var(--font)}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg0)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px}
+
+/* subtle dot grid */
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* ===== LAYOUT ===== */
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.section{padding:104px 0;position:relative;z-index:1}
+.section-alt{background:var(--bg1)}
+
+/* ===== TYPE ===== */
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted);display:inline-flex;align-items:center;gap:10px;margin-bottom:20px}
+.eyebrow::before{content:'';width:22px;height:1px;background:var(--text-faint)}
+h1{font-size:clamp(40px,5.5vw,70px);font-weight:700;line-height:1.06;letter-spacing:-.025em;color:var(--text-primary)}
+h2{font-size:clamp(28px,3.8vw,46px);font-weight:600;line-height:1.14;letter-spacing:-.02em;color:var(--text-primary)}
+h3{font-size:18px;font-weight:600;line-height:1.3;color:var(--text-primary)}
+h4{font-size:14px;font-weight:600;color:var(--text-primary)}
+p{color:var(--text-secondary)}
+
+/* ===== BUTTONS ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:500;transition:all .22s var(--ease);border:none;outline:none;position:relative;overflow:hidden;cursor:pointer;font-family:var(--font)}
+.btn::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .22s}
+.btn:active{transform:scale(.97)}
+
+.btn-primary{background:var(--text-primary);color:var(--bg0);box-shadow:0 0 0 0 rgba(255,255,255,0)}
+.btn-primary:hover{background:#E8E8E8;box-shadow:0 4px 24px rgba(255,255,255,.14);transform:translateY(-1px)}
+.btn-primary:active{background:#D0D0D0}
+
+.btn-outline{background:transparent;color:var(--text-primary);border:1px solid var(--b2)}
+.btn-outline:hover{border-color:var(--b3);background:var(--accent-glow);transform:translateY(-1px)}
+
+.btn-lg{padding:14px 28px;font-size:15px;border-radius:10px}
+.btn-sm{padding:9px 18px;font-size:13px}
+
+/* ===== NAV ===== */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:1000;padding:20px 0;transition:all .3s var(--ease)}
+.navbar.sc{padding:13px 0;background:rgba(13,13,13,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--b0)}
+.ni{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--text-primary);letter-spacing:-.02em}
+.logo em{font-style:normal;color:var(--text-faint)}
+.nl{display:flex;align-items:center;gap:32px}
+.nl a{font-size:14px;color:var(--text-muted);transition:color .2s;font-weight:400}
+.nl a:hover{color:var(--text-primary)}
+.na{display:flex;gap:10px}
+.hb{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px}
+.hb span{width:22px;height:1.5px;background:var(--text-primary);border-radius:2px;transition:.25s}
+.mm-overlay{display:none;position:fixed;inset:0;background:rgba(13,13,13,.97);z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.mm-overlay.open{display:flex}
+.mm-overlay a{font-size:26px;font-weight:600;color:var(--text-secondary);transition:color .2s}
+.mm-overlay a:hover{color:var(--text-primary)}
+.mm-close{position:absolute;top:24px;right:28px;font-size:28px;cursor:pointer;color:var(--text-muted);line-height:1}
+
+/* ===== HERO ===== */
+.hero{min-height:100vh;display:flex;align-items:center;padding:140px 0 100px;position:relative;overflow:hidden}
+.hero-glow{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(255,255,255,.05) 0%,transparent 65%);pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+
+.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--b2);border-radius:100px;padding:6px 16px;font-size:12px;font-weight:500;color:var(--text-secondary);margin-bottom:28px;font-family:var(--mono);background:rgba(255,255,255,.04)}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--text-muted);animation:pulse-dot 2.5s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+
+.hero h1{margin-bottom:24px}
+.hero h1 .dim{color:var(--text-muted)}
+.hero-sub{font-size:17px;color:var(--text-secondary);line-height:1.75;margin-bottom:36px;max-width:460px}
+.hero-acts{display:flex;gap:12px;flex-wrap:wrap}
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:52px;border:1px solid var(--b1);border-radius:12px;overflow:hidden;background:var(--bg2)}
+.hstat{padding:20px 24px;border-right:1px solid var(--b1)}
+.hstat:last-child{border-right:none}
+.hstat .n{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--text-primary);line-height:1;margin-bottom:5px}
+.hstat .l{font-size:12px;color:var(--text-muted)}
+
+/* Hero Visual */
+.hero-vis{position:relative}
+.vis-frame{background:var(--bg2);border:1px solid var(--b1);border-radius:16px;overflow:hidden}
+.vis-bar{height:38px;background:var(--bg3);border-bottom:1px solid var(--b0);display:flex;align-items:center;padding:0 16px;gap:6px}
+.vdot{width:10px;height:10px;border-radius:50%;background:var(--bg4)}
+.vtitle{font-family:var(--mono);font-size:11px;color:var(--text-faint);margin-left:8px}
+.vstatus{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:5px}
+.vstatus-dot{width:5px;height:5px;border-radius:50%;background:#4ECDC4;animation:pulse-dot 2s infinite}
+#pipeline-canvas{width:100%;height:340px;display:block}
+
+/* ===== PROOF BAR ===== */
+.proof{padding:44px 0;border-top:1px solid var(--b0);border-bottom:1px solid var(--b0);background:var(--bg1);position:relative;z-index:1}
+.proof-label{text-align:center;font-size:11px;color:var(--text-faint);letter-spacing:.16em;text-transform:uppercase;margin-bottom:28px;font-family:var(--mono)}
+.proof-logos{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.proof-pill{background:var(--bg2);border:1px solid var(--b1);border-radius:6px;padding:9px 18px;font-size:11px;font-weight:500;color:var(--text-muted);font-family:var(--mono);transition:all .2s;letter-spacing:.04em}
+.proof-pill:hover{border-color:var(--b2);color:var(--text-secondary);background:var(--bg3)}
+
+/* ===== PROBLEM ===== */
+.problem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.prob-card{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;padding:32px 28px;transition:all .25s var(--ease);position:relative;overflow:hidden}
+.prob-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--b2),transparent);opacity:0;transition:.3s}
+.prob-card:hover{border-color:var(--b2);transform:translateY(-4px);background:var(--bg3)}
+.prob-card:hover::before{opacity:1}
+.prob-icon{width:52px;height:52px;border-radius:12px;background:var(--bg3);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.prob-card h3{margin-bottom:10px}
+.prob-card p{font-size:14px;color:var(--text-secondary);line-height:1.72}
+
+/* ===== HOW IT WORKS ===== */
+.hiw-layout{display:grid;grid-template-columns:1fr 1.1fr;gap:72px;align-items:start}
+.hiw-steps{display:flex;flex-direction:column;gap:0}
+.hiw-step{display:flex;gap:20px;padding:24px 0;border-bottom:1px solid var(--b0);cursor:pointer;transition:all .2s;position:relative;align-items:flex-start}
+.hiw-step:last-child{border-bottom:none}
+.hiw-step.active{background:transparent}
+.step-left{display:flex;flex-direction:column;align-items:center;gap:0;flex-shrink:0}
+.step-circle{width:44px;height:44px;border-radius:50%;background:var(--bg3);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--text-muted);transition:all .25s;flex-shrink:0}
+.hiw-step.active .step-circle{background:var(--text-primary);color:var(--bg0);border-color:var(--text-primary)}
+.step-line{width:1px;height:100%;background:var(--b0);margin-top:8px;flex:1;min-height:20px}
+.step-body{padding-bottom:4px;flex:1}
+.step-title{font-size:16px;font-weight:600;color:var(--text-muted);margin-bottom:0;transition:color .2s;line-height:1.3}
+.hiw-step.active .step-title,.hiw-step:hover .step-title{color:var(--text-primary)}
+.step-desc{font-size:14px;color:var(--text-secondary);line-height:1.7;max-height:0;overflow:hidden;transition:max-height .35s var(--ease),opacity .25s,margin .2s;opacity:0;margin-top:0}
+.hiw-step.active .step-desc{max-height:120px;opacity:1;margin-top:8px}
+
+/* HIW Visual Panel */
+.hiw-visual{position:sticky;top:120px}
+.hiw-vis-frame{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;overflow:hidden}
+.hiw-vis-bar{height:36px;background:var(--bg3);border-bottom:1px solid var(--b0);display:flex;align-items:center;padding:0 14px;gap:6px}
+.hiw-vis-bar span{font-family:var(--mono);font-size:10px;color:var(--text-faint);margin-left:8px}
+#hiw-canvas{width:100%;height:320px;display:block}
+
+/* ===== VALUE PROPS ===== */
+.val-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.val-card{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;padding:36px 28px;transition:all .25s var(--ease);position:relative;overflow:hidden}
+.val-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;transform:scaleX(0);transition:transform .3s var(--ease);transform-origin:left}
+.val-card:nth-child(1)::after{background:var(--c1)}
+.val-card:nth-child(2)::after{background:var(--c2)}
+.val-card:nth-child(3)::after{background:var(--c3)}
+.val-card:hover{border-color:var(--b2);transform:translateY(-4px)}
+.val-card:hover::after{transform:scaleX(1)}
+.val-icon{width:48px;height:48px;border-radius:12px;background:var(--bg3);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.val-num{font-family:var(--mono);font-size:40px;font-weight:600;color:var(--text-primary);line-height:1;margin-bottom:12px}
+.val-card h3{font-size:16px;margin-bottom:8px}
+.val-card p{font-size:14px;color:var(--text-secondary);line-height:1.7}
+
+/* ===== FLYWHEEL ===== */
+.fw-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.fw-canvas-wrap{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;overflow:hidden;padding:8px}
+#flywheel-canvas{width:100%;height:360px;display:block;border-radius:10px}
+.fw-points{display:flex;flex-direction:column;gap:28px}
+.fw-pt{display:flex;gap:16px;align-items:flex-start;padding:20px;border:1px solid var(--b0);border-radius:12px;transition:all .2s;background:var(--bg1)}
+.fw-pt:hover{border-color:var(--b2);background:var(--bg2)}
+.fw-pt-num{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text-faint);margin-bottom:4px}
+.fw-pt h4{margin-bottom:5px}
+.fw-pt p{font-size:13px;color:var(--text-secondary);line-height:1.65}
+.fw-callout{margin-top:20px;padding:18px 22px;background:var(--bg2);border:1px solid var(--b1);border-left:2px solid var(--text-faint);border-radius:8px;font-size:13px;color:var(--text-secondary);font-family:var(--mono);line-height:1.6}
+
+/* ===== USE CASES ===== */
+.uc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.uc-card{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;padding:28px 26px;display:flex;gap:20px;align-items:flex-start;transition:all .25s var(--ease)}
+.uc-card:hover{border-color:var(--b2);transform:translateY(-3px);background:var(--bg3)}
+.uc-icon{width:46px;height:46px;border-radius:10px;background:var(--bg3);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.uc-card h3{font-size:16px;margin-bottom:7px}
+.uc-card p{font-size:14px;color:var(--text-secondary);line-height:1.68}
+
+/* ===== PRICING ===== */
+.price-toggle{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:52px}
+.price-toggle span{font-size:13px;color:var(--text-muted);font-family:var(--mono)}
+.tsw{position:relative;width:46px;height:25px;background:var(--bg4);border:1px solid var(--b2);border-radius:100px;cursor:pointer;transition:.25s}
+.tsw.on{background:var(--text-primary)}
+.tknob{position:absolute;top:3px;left:3px;width:17px;height:17px;background:var(--text-secondary);border-radius:50%;transition:.25s}
+.tsw.on .tknob{left:24px;background:var(--bg0)}
+.save-tag{background:var(--bg3);border:1px solid var(--b2);color:var(--text-secondary);font-size:11px;padding:4px 10px;border-radius:100px;font-family:var(--mono)}
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+.price-card{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;padding:32px 28px;position:relative;transition:all .25s}
+.price-card:hover{border-color:var(--b2)}
+.price-card.pop{background:var(--bg3);border-color:var(--b2);box-shadow:0 0 0 1px var(--b1)}
+.pop-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--text-primary);color:var(--bg0);font-size:10px;font-weight:700;padding:4px 14px;border-radius:100px;white-space:nowrap;font-family:var(--mono);letter-spacing:.08em}
+.price-tier{font-size:11px;color:var(--text-faint);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-family:var(--mono);margin-bottom:10px}
+.price-amount{font-family:var(--mono);font-size:42px;font-weight:600;color:var(--text-primary);line-height:1;margin-bottom:4px}
+.price-amount sup{font-size:18px;vertical-align:top;margin-top:8px;display:inline-block;font-weight:400;color:var(--text-muted)}
+.price-cycle{font-size:12px;color:var(--text-faint);margin-bottom:24px;font-family:var(--mono)}
+.price-divider{border:none;border-top:1px solid var(--b0);margin-bottom:20px}
+.price-feats{display:flex;flex-direction:column;gap:11px;margin-bottom:28px}
+.price-feat{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--text-secondary)}
+.feat-check{width:16px;height:16px;border-radius:50%;background:var(--bg4);border:1px solid var(--b2);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.feat-check svg{width:8px;height:8px}
+
+/* ===== TESTIMONIALS ===== */
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.testi-card{background:var(--bg2);border:1px solid var(--b1);border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;transition:all .25s}
+.testi-card:hover{border-color:var(--b2);transform:translateY(-3px)}
+.t-stars{color:#F7C948;font-size:13px;letter-spacing:2px;margin-bottom:16px}
+.t-quote{font-size:14px;color:var(--text-secondary);line-height:1.78;font-style:italic;flex:1;margin-bottom:24px}
+.t-author{display:flex;align-items:center;gap:12px}
+.t-av{width:40px;height:40px;border-radius:50%;background:var(--bg4);border:1px solid var(--b2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:12px;color:var(--text-secondary);flex-shrink:0}
+.t-name{font-size:13px;font-weight:600;color:var(--text-primary)}
+.t-role{font-size:11px;color:var(--text-muted);font-family:var(--mono);margin-top:2px}
+
+/* ===== CTA ===== */
+.cta-sec{padding:120px 0;background:var(--bg1);text-align:center;position:relative;z-index:1;overflow:hidden}
+.cta-sec::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(255,255,255,.04) 0%,transparent 70%);pointer-events:none}
+.cta-sec h2{max-width:620px;margin:0 auto 14px}
+.cta-sec p{font-size:17px;color:var(--text-muted);margin-bottom:44px}
+.cta-form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cta-input{padding:13px 20px;background:var(--bg2);border:1px solid var(--b2);border-radius:8px;color:var(--text-primary);font-family:var(--font);font-size:14px;width:280px;outline:none;transition:border .2s}
+.cta-input:focus{border-color:var(--b3)}
+.cta-input::placeholder{color:var(--text-faint)}
+
+/* ===== FOOTER ===== */
+footer{background:var(--bg0);border-top:1px solid var(--b0);padding:60px 0 36px;position:relative;z-index:1}
+.foot-grid{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:48px;padding-bottom:48px;border-bottom:1px solid var(--b0);margin-bottom:36px}
+.foot-brand p{font-size:13px;color:var(--text-muted);line-height:1.65;margin-top:12px;max-width:200px}
+.foot-col h5{font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:.12em;text-transform:uppercase;font-family:var(--mono);margin-bottom:14px}
+.foot-col ul{display:flex;flex-direction:column;gap:9px}
+.foot-col a{font-size:13px;color:var(--text-faint);transition:color .2s}
+.foot-col a:hover{color:var(--text-secondary)}
+.foot-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.foot-copy{font-size:12px;color:var(--text-faint);font-family:var(--mono)}
+.socials{display:flex;gap:8px}
+.soc-link{width:34px;height:34px;border-radius:7px;background:var(--bg2);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;transition:all .2s;color:var(--text-faint)}
+.soc-link:hover{border-color:var(--b2);color:var(--text-secondary)}
+
+/* ===== REVEAL ===== */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .55s var(--ease),transform .55s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}.d4{transition-delay:.32s}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1024px){
+  .hero-grid{grid-template-columns:1fr;gap:56px}
+  .hero-vis{display:none}
+  .hero{min-height:auto;padding:120px 0 80px}
+  .hiw-layout{grid-template-columns:1fr}
+  .hiw-visual{position:static;display:none}
+  .fw-grid{grid-template-columns:1fr}
+  #flywheel-canvas{height:280px}
+  .foot-grid{grid-template-columns:1fr 1fr;gap:32px}
+}
+@media(max-width:768px){
+  .nl,.na{display:none}
+  .hb{display:flex}
+  .section{padding:72px 0}
+  .problem-grid,.val-grid,.testi-grid{grid-template-columns:1fr}
+  .uc-grid{grid-template-columns:1fr}
+  .price-grid{grid-template-columns:1fr;max-width:400px;margin:0 auto}
+  .hero-stats{grid-template-columns:1fr}
+  .hstat{border-right:none;border-bottom:1px solid var(--b0)}
+  .hstat:last-child{border-bottom:none}
+  .cta-input{width:100%}
+  .cta-form{flex-direction:column;align-items:center}
+}
+@media(max-width:480px){
+  .foot-grid{grid-template-columns:1fr}
+  .wrap{padding:0 20px}
+}
+</style>
+</head>
+<body>
+
+<!-- MOBILE MENU -->
+<div class="mm-overlay" id="mm">
+  <span class="mm-close" onclick="closeMenu()">×</span>
+  <a href="#product" onclick="closeMenu()">Product</a>
+  <a href="#how-it-works" onclick="closeMenu()">How It Works</a>
+  <a href="#solutions" onclick="closeMenu()">Solutions</a>
+  <a href="#pricing" onclick="closeMenu()">Pricing</a>
+  <a href="#" onclick="closeMenu()">Docs</a>
+  <a href="#" onclick="closeMenu()">Blog</a>
+  <div style="display:flex;gap:12px;margin-top:16px">
+    <button class="btn btn-outline" onclick="closeMenu()">Sign In</button>
+    <button class="btn btn-primary" onclick="closeMenu()">Start Free</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="navbar" id="navbar">
+  <div class="wrap">
+    <div class="ni">
+      <a href="#" class="logo">accuval<em>.ai</em></a>
+      <ul class="nl">
+        <li><a href="#product">Product</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#solutions">Solutions</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#">Docs</a></li>
+        <li><a href="#">Blog</a></li>
+      </ul>
+      <div class="na">
+        <button class="btn btn-outline btn-sm" onclick="alert('Sign In coming soon!')">Sign In</button>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('cta-email').focus();document.querySelector('.cta-sec').scrollIntoView({behavior:'smooth'})">Start Free</button>
+      </div>
+      <div class="hb" id="hb" onclick="openMenu()">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="product">
+  <div class="hero-glow"></div>
+  <div class="wrap" style="position:relative;z-index:1;width:100%">
+    <div class="hero-grid">
+      <div>
+        <div class="badge"><span class="badge-dot"></span>Now in Early Access</div>
+        <h1>Stop Guessing.<br><span class="dim">Start Validating.</span></h1>
+        <p class="hero-sub">accuval.ai automates the full lifecycle of AI evaluation — from ingesting your documents and data sources to building continuous test suites that keep your model accountable in production.</p>
+        <div class="hero-acts">
+          <button class="btn btn-primary btn-lg" onclick="document.querySelector('.cta-sec').scrollIntoView({behavior:'smooth'})">
+            Request Early Access
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+          <button class="btn btn-outline btn-lg" onclick="document.getElementById('how-it-works').scrollIntoView({behavior:'smooth'})">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="currentColor" stroke="none"/></svg>
+            See How It Works
+          </button>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat"><div class="n">70%</div><div class="l">Faster eval cycles</div></div>
+          <div class="hstat"><div class="n">10K+</div><div class="l">Test cases / month</div></div>
+          <div class="hstat"><div class="n">99.2%</div><div class="l">Drift detection rate</div></div>
+        </div>
+      </div>
+      <div class="hero-vis">
+        <div class="vis-frame">
+          <div class="vis-bar">
+            <div class="vdot"></div><div class="vdot"></div><div class="vdot"></div>
+            <span class="vtitle">evalflow — live pipeline</span>
+            <span class="vstatus"><span class="vstatus-dot"></span>ACTIVE</span>
+          </div>
+          <canvas id="pipeline-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF BAR -->
+<div class="proof">
+  <div class="wrap">
+    <p class="proof-label">Trusted by teams building production AI</p>
+    <div class="proof-logos">
+      <div class="proof-pill">Series B Fintech</div>
+      <div class="proof-pill">Healthcare AI Startup</div>
+      <div class="proof-pill">Enterprise LLM Team</div>
+      <div class="proof-pill">Gov AI Platform</div>
+      <div class="proof-pill">Legal Tech Scaleup</div>
+      <div class="proof-pill">EdTech AI Lab</div>
+    </div>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="section" id="solutions">
+  <div class="wrap">
+    <div class="reveal" style="margin-bottom:52px">
+      <span class="eyebrow">The Problem</span>
+      <h2 style="max-width:600px">Your AI ships faster than you can verify it.</h2>
+      <p style="margin-top:14px;max-width:520px;font-size:16px;color:var(--text-muted)">Three structural gaps make AI evaluation broken by default — accuval.ai closes all three.</p>
+    </div>
+    <div class="problem-grid">
+      <div class="prob-card reveal d1">
+        <div class="prob-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7EFF" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+        </div>
+        <h3>Manual &amp; Slow</h3>
+        <p>Teams spend weeks hand-crafting test cases that expire the moment the model changes. Evaluation shouldn't be a full-time job — or a bottleneck to shipping.</p>
+      </div>
+      <div class="prob-card reveal d2">
+        <div class="prob-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ECDC4" stroke-width="1.8"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" opacity=".5"/><line x1="3" y1="3" x2="21" y2="21" stroke="#E06C75"/></svg>
+        </div>
+        <h3>Static &amp; Stale</h3>
+        <p>Benchmarks built today don't reflect tomorrow's data distribution. Blind spots emerge silently — and users find them before your monitoring does.</p>
+      </div>
+      <div class="prob-card reveal d3">
+        <div class="prob-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7C948" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1" stroke-dasharray="2 2" opacity=".4"/></svg>
+        </div>
+        <h3>Unimodal &amp; Incomplete</h3>
+        <p>Most eval tools only handle text. Image and video capabilities go untested until users encounter the failures — directly in production.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section section-alt" id="how-it-works">
+  <div class="wrap">
+    <div class="reveal" style="margin-bottom:56px">
+      <span class="eyebrow">How It Works</span>
+      <h2 style="max-width:580px">A self-healing evaluation pipeline, end to end.</h2>
+      <p style="margin-top:14px;max-width:500px;font-size:16px;color:var(--text-muted)">accuval.ai takes your raw content and builds a continuously improving test suite — automatically.</p>
+    </div>
+    <div class="hiw-layout">
+      <div class="hiw-steps" id="hiw-steps">
+        <div class="hiw-step active" data-step="0" onclick="setStep(0)">
+          <div class="step-left">
+            <div class="step-circle">01</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Ingest — Connect your data sources</div>
+            <div class="step-desc">Upload PDFs, paste URLs, or drop in images. accuval.ai's scraper automatically extracts structured text and isolates image regions — no formatting required. Supports 40+ document types.</div>
+          </div>
+        </div>
+        <div class="hiw-step" data-step="1" onclick="setStep(1)">
+          <div class="step-left">
+            <div class="step-circle">02</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Generate — Create thousands of test cases</div>
+            <div class="step-desc">Our LLM engine reads your ingested content and generates realistic, edge-case question-answer pairs at scale — covering adversarial prompts, ambiguous queries, and rare scenarios.</div>
+          </div>
+        </div>
+        <div class="hiw-step" data-step="2" onclick="setStep(2)">
+          <div class="step-left">
+            <div class="step-circle">03</div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Evaluate — Auto-grade at scale</div>
+            <div class="step-desc">The eval engine grades your model's responses against a human-approved rubric. Domain experts review and promote the best test cases into a verified baseline — your ground truth for all future regressions.</div>
+          </div>
+        </div>
+        <div class="hiw-step" data-step="3" onclick="setStep(3)">
+          <div class="step-left">
+            <div class="step-circle">04</div>
+          </div>
+          <div class="step-body">
+            <div class="step-title">Monitor — Catch drift before users do</div>
+            <div class="step-desc">Every new model version is automatically re-evaluated against your verified baseline. The moment performance drops below threshold, alerts fire — via email, Slack, or webhook — before it reaches production.</div>
+          </div>
+        </div>
+      </div>
+      <div class="hiw-visual">
+        <div class="hiw-vis-frame">
+          <div class="hiw-vis-bar">
+            <div class="vdot"></div><div class="vdot"></div><div class="vdot"></div>
+            <span>step visualizer</span>
+          </div>
+          <canvas id="hiw-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VALUE PROPS -->
+<section class="section">
+  <div class="wrap">
+    <div class="reveal" style="text-align:center;margin-bottom:52px">
+      <span class="eyebrow">Why accuval.ai</span>
+      <h2>Measure what matters.</h2>
+    </div>
+    <div class="val-grid">
+      <div class="val-card reveal d1">
+        <div class="val-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7EFF" stroke-width="1.8"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>
+        </div>
+        <div class="val-num">70%</div>
+        <h3>Reduction in Time-to-Market</h3>
+        <p>Automate test set curation that used to take weeks of manual PM labor. Ship with confidence on every release — not just major versions.</p>
+      </div>
+      <div class="val-card reveal d2">
+        <div class="val-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4ECDC4" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 10h2M11 7h6M11 10h3" stroke-linecap="round"/></svg>
+        </div>
+        <div class="val-num" style="font-size:28px;line-height:1.3">Multi<br>Modal</div>
+        <h3>Multi-Modal by Design</h3>
+        <p>Evaluate text, image, and — coming soon — video. No more blind spots. Catch failures across every input modality your model handles.</p>
+      </div>
+      <div class="val-card reveal d3">
+        <div class="val-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7C948" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <div class="val-num">∞</div>
+        <h3>Compounding Data Asset</h3>
+        <p>Every reviewed test case becomes proprietary ground truth. A competitive moat your rivals cannot replicate — and it grows with every evaluation cycle.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FLYWHEEL -->
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="fw-grid">
+      <div class="reveal">
+        <div class="fw-canvas-wrap">
+          <canvas id="flywheel-canvas"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="reveal">
+          <span class="eyebrow">The Eval Flywheel</span>
+          <h2 style="font-size:clamp(24px,3.2vw,40px);margin-bottom:32px">The more you evaluate,<br>the smarter it gets.</h2>
+        </div>
+        <div class="fw-points">
+          <div class="fw-pt reveal d1">
+            <div>
+              <div class="fw-pt-num">STEP 01</div>
+              <h4>Automated Test Generation</h4>
+              <p>Raw documents become candidate test cases automatically — no manual effort to seed the pipeline.</p>
+            </div>
+          </div>
+          <div class="fw-pt reveal d2">
+            <div>
+              <div class="fw-pt-num">STEP 02</div>
+              <h4>Human-in-the-Loop Review</h4>
+              <p>Domain experts promote the best test cases into your verified baseline. Quality compounds with every cycle.</p>
+            </div>
+          </div>
+          <div class="fw-pt reveal d3">
+            <div>
+              <div class="fw-pt-num">STEP 03</div>
+              <h4>Continuous Re-evaluation</h4>
+              <p>New model versions are automatically benchmarked against the verified baseline, closing the feedback loop instantly.</p>
+            </div>
+          </div>
+          <div class="fw-pt reveal d4">
+            <div>
+              <div class="fw-pt-num">STEP 04</div>
+              <h4>Drift Detection &amp; Alerting</h4>
+              <p>Performance drops trigger immediate alerts — via Slack, email, or webhook — before reaching production users.</p>
+            </div>
+          </div>
+        </div>
+        <div class="fw-callout reveal">
+          // Proprietary evaluation data is a moat.<br>accuval.ai helps you build it.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section class="section" id="use-cases">
+  <div class="wrap">
+    <div class="reveal" style="text-align:center;margin-bottom:52px">
+      <span class="eyebrow">Use Cases</span>
+      <h2>Built for every team shipping AI.</h2>
+    </div>
+    <div class="uc-grid">
+      <div class="uc-card reveal d1">
+        <div class="uc-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7EFF" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <div>
+          <h3>LLM Product Teams</h3>
+          <p>Run automated regression evals on every prompt change before shipping. Catch quality regressions before your users report them.</p>
+        </div>
+      </div>
+      <div class="uc-card reveal d2">
+        <div class="uc-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4ECDC4" stroke-width="1.8"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+        </div>
+        <div>
+          <h3>ML Engineers</h3>
+          <p>Detect model drift before it reaches production. Get alerts, not post-mortems. Know your model is healthy at every deploy.</p>
+        </div>
+      </div>
+      <div class="uc-card reveal d3">
+        <div class="uc-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7C948" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        </div>
+        <div>
+          <h3>AI Platform Teams</h3>
+          <p>Centralize evaluation across all models in a single dashboard. One source of truth for model quality across the entire organization.</p>
+        </div>
+      </div>
+      <div class="uc-card reveal d4">
+        <div class="uc-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E06C75" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div>
+          <h3>Compliance &amp; Risk Teams</h3>
+          <p>Maintain auditable, timestamped test baselines for regulated industries. Evaluation data your auditors can actually trust.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section section-alt" id="pricing">
+  <div class="wrap">
+    <div class="reveal" style="text-align:center;margin-bottom:48px">
+      <span class="eyebrow">Pricing</span>
+      <h2>Start small. Scale as you grow.</h2>
+    </div>
+    <div class="price-toggle reveal">
+      <span>Monthly</span>
+      <div class="tsw" id="ptoggle" onclick="togglePricing()"><div class="tknob"></div></div>
+      <span>Annual</span>
+      <span class="save-tag">Save 20%</span>
+    </div>
+    <div class="price-grid">
+      <!-- Starter -->
+      <div class="price-card reveal d1">
+        <div class="price-tier">Starter</div>
+        <div class="price-amount">Free</div>
+        <div class="price-cycle">No credit card required</div>
+        <hr class="price-divider">
+        <div class="price-feats">
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>500 test cases / month</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>1 project</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Text evaluation only</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Community support</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Basic drift monitoring</div>
+        </div>
+        <button class="btn btn-outline" style="width:100%;justify-content:center" onclick="alert('Starter signup coming soon!')">Get Started Free</button>
+      </div>
+      <!-- Growth -->
+      <div class="price-card pop reveal d2">
+        <div class="pop-badge">MOST POPULAR</div>
+        <div class="price-tier">Growth</div>
+        <div class="price-amount"><sup>$</sup><span id="growth-price">199</span></div>
+        <div class="price-cycle" id="price-cycle">per month, billed monthly</div>
+        <hr class="price-divider">
+        <div class="price-feats">
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#F2F2F2" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>10,000 test cases / month</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#F2F2F2" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>5 projects</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#F2F2F2" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Multi-modal: text + image</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#F2F2F2" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Email support</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#F2F2F2" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Drift alerts + Slack</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#F2F2F2" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Verified baseline management</div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="document.querySelector('.cta-sec').scrollIntoView({behavior:'smooth'})">Start Growth Trial</button>
+      </div>
+      <!-- Enterprise -->
+      <div class="price-card reveal d3">
+        <div class="price-tier">Enterprise</div>
+        <div class="price-amount" style="font-size:32px">Custom</div>
+        <div class="price-cycle">Talk to our team</div>
+        <hr class="price-divider">
+        <div class="price-feats">
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Unlimited test cases</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>VPC / on-prem deployment</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Human-in-the-Loop Audit</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>99.9% uptime SLA</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Dedicated support engineer</div>
+          <div class="price-feat"><div class="feat-check"><svg viewBox="0 0 10 10" fill="none" stroke="#8A8A8A" stroke-width="1.8"><polyline points="2,5 4,7.5 8,3"/></svg></div>Custom integrations + SSO</div>
+        </div>
+        <button class="btn btn-outline" style="width:100%;justify-content:center" onclick="alert('Sales team will be in touch!')">Contact Sales</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section">
+  <div class="wrap">
+    <div class="reveal" style="text-align:center;margin-bottom:48px">
+      <span class="eyebrow">Testimonials</span>
+      <h2>What our users are saying.</h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card reveal d1">
+        <div class="t-stars">★★★★★</div>
+        <p class="t-quote">"We used to spend 3 weeks per quarter building and validating test baselines manually. With accuval.ai, evaluation is now continuous — and our regression catch rate went from 60% to 94%."</p>
+        <div class="t-author">
+          <div class="t-av">SR</div>
+          <div><div class="t-name">Sarah Reyes</div><div class="t-role">Head of AI · Series B Fintech</div></div>
+        </div>
+      </div>
+      <div class="testi-card reveal d2">
+        <div class="t-stars">★★★★★</div>
+        <p class="t-quote">"The evaluation flywheel is genuinely clever. Every review cycle our test suite improves. Six months in, we have a proprietary eval dataset that no competitor can replicate — it's a structural advantage."</p>
+        <div class="t-author">
+          <div class="t-av">MK</div>
+          <div><div class="t-name">Marcus Klein</div><div class="t-role">Principal ML Eng · Healthcare AI</div></div>
+        </div>
+      </div>
+      <div class="testi-card reveal d3">
+        <div class="t-stars">★★★★★</div>
+        <p class="t-quote">"Compliance demanded auditable proof of model performance. accuval.ai gives us timestamped baseline snapshots and automatic drift reports that our auditors actually trust. Worth every penny."</p>
+        <div class="t-author">
+          <div class="t-av">PL</div>
+          <div><div class="t-name">Priya Loomba</div><div class="t-role">VP Engineering · Enterprise LLM</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-sec">
+  <div class="wrap">
+    <h2 class="reveal">Your model is only as good<br>as your evals.</h2>
+    <p class="reveal d1">Join the teams that measure before they ship.</p>
+    <div class="cta-form reveal d2">
+      <input class="cta-input" type="email" id="cta-email" placeholder="you@company.com">
+      <button class="btn btn-primary btn-lg" onclick="handleCTA()">
+        Request Early Access
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div style="font-family:var(--mono);font-size:16px;font-weight:600;color:var(--text-primary)">accuval<span style="color:var(--text-faint)">.ai</span></div>
+        <p>The Continuous Intelligence Layer for Generative AI — evaluate smarter, ship faster.</p>
+      </div>
+      <div class="foot-col"><h5>Product</h5><ul><li><a href="#">EvalFlow Engine</a></li><li><a href="#">Test Baselines</a></li><li><a href="#">Drift Monitoring</a></li><li><a href="#">Integrations</a></li></ul></div>
+      <div class="foot-col"><h5>Solutions</h5><ul><li><a href="#">LLM Teams</a></li><li><a href="#">ML Engineers</a></li><li><a href="#">Platform Teams</a></li><li><a href="#">Compliance</a></li></ul></div>
+      <div class="foot-col"><h5>Company</h5><ul><li><a href="#">Blog</a></li><li><a href="#">Careers</a></li><li><a href="#">Docs</a></li><li><a href="#">Changelog</a></li></ul></div>
+      <div class="foot-col"><h5>Legal</h5><ul><li><a href="#">Privacy Policy</a></li><li><a href="#">Terms of Service</a></li><li><a href="#">Security</a></li><li><a href="#">Status</a></li></ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span class="foot-copy">© 2025 accuval.ai — All rights reserved.</span>
+      <div class="socials">
+        <a href="#" class="soc-link" title="X/Twitter"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.741l7.732-8.835L1.254 2.25H8.08l4.259 5.63L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+        <a href="#" class="soc-link" title="LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+        <a href="#" class="soc-link" title="GitHub"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ===== NAV ===== */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => navbar.classList.toggle('sc', scrollY > 24));
+
+/* ===== MOBILE MENU ===== */
+function openMenu(){ document.getElementById('mm').classList.add('open'); }
+function closeMenu(){ document.getElementById('mm').classList.remove('open'); }
+
+/* ===== SCROLL REVEAL ===== */
+const revealIO = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('in'); revealIO.unobserve(e.target); } });
+}, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+document.querySelectorAll('.reveal').forEach(el => revealIO.observe(el));
+
+/* ===== PRICING TOGGLE ===== */
+let isAnnual = false;
+function togglePricing(){
+  isAnnual = !isAnnual;
+  document.getElementById('ptoggle').classList.toggle('on', isAnnual);
+  document.getElementById('growth-price').textContent = isAnnual ? '159' : '199';
+  document.getElementById('price-cycle').textContent = isAnnual ? 'per month, billed annually' : 'per month, billed monthly';
+}
+
+/* ===== CTA HANDLER ===== */
+function handleCTA(){
+  const input = document.getElementById('cta-email');
+  const val = input.value.trim();
+  if(!val || !val.includes('@')){
+    input.style.borderColor = '#E06C75';
+    input.focus();
+    setTimeout(() => input.style.borderColor = '', 1500);
+    return;
+  }
+  input.style.borderColor = '#4ECDC4';
+  input.value = '';
+  const btn = event.target.closest('button');
+  const orig = btn.innerHTML;
+  btn.innerHTML = '✓ You\'re on the list!';
+  btn.disabled = true;
+  setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; input.style.borderColor = ''; }, 3000);
+}
+
+/* ===== HOW IT WORKS STEPS ===== */
+let activeStep = 0;
+let hiwAutoTimer;
+
+function setStep(n){
+  clearInterval(hiwAutoTimer);
+  activeStep = n;
+  document.querySelectorAll('.hiw-step').forEach((s, i) => s.classList.toggle('active', i === n));
+  drawHIW(n);
+  hiwAutoTimer = setInterval(autoStep, 3500);
+}
+
+function autoStep(){
+  activeStep = (activeStep + 1) % 4;
+  document.querySelectorAll('.hiw-step').forEach((s, i) => s.classList.toggle('active', i === activeStep));
+  drawHIW(activeStep);
+}
+hiwAutoTimer = setInterval(autoStep, 3500);
+
+/* ===== PIPELINE CANVAS ===== */
+(function(){
+  const cv = document.getElementById('pipeline-canvas');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  let W, H, dpr, t = 0, pkts = [];
+
+  const NODES = [
+    { label: 'Ingest',    sub: 'PDF · URL · Image', col: '#6B7EFF' },
+    { label: 'Generate',  sub: '10K+ queries',      col: '#4ECDC4' },
+    { label: 'Evaluate',  sub: 'Auto-grading',      col: '#F7C948' },
+    { label: 'Monitor',   sub: 'Drift alerts',      col: '#E06C75' },
+  ];
+
+  function resize(){
+    dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    W = r.width; H = r.height;
+    cv.width = W*dpr; cv.height = H*dpr;
+    ctx.scale(dpr, dpr);
+  }
+
+  function np(i){ const m=60, s=(W-m*2)/(NODES.length-1); return { x: m+i*s, y: H/2+10 }; }
+  function lerp(a,b,t){ return a+(b-a)*t; }
+
+  function spawnPkt(){
+    pkts.push({
+      p: 0,
+      sp: 0.006 + Math.random()*0.004,
+      nodeIdx: 0,
+      col: NODES[0].col
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    // BG gradient
+    const bg = ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#141414');
+    bg.addColorStop(1,'#0D0D0D');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,W,H);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1;
+    for(let x=0; x<W; x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y=0; y<H; y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+    // Connecting lines
+    for(let i=0;i<NODES.length-1;i++){
+      const a=np(i), b=np(i+1);
+      // Shadow line
+      ctx.beginPath(); ctx.moveTo(a.x+30,a.y); ctx.lineTo(b.x-30,b.y);
+      ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=3; ctx.setLineDash([]); ctx.stroke();
+      // Dashed line
+      ctx.beginPath(); ctx.moveTo(a.x+30,a.y); ctx.lineTo(b.x-30,b.y);
+      const lg = ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+      lg.addColorStop(0, NODES[i].col+'88');
+      lg.addColorStop(1, NODES[i+1].col+'88');
+      ctx.strokeStyle=lg; ctx.lineWidth=1.5;
+      ctx.setLineDash([5,5]); ctx.lineDashOffset=-(t*0.5); ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    // Packets
+    pkts = pkts.filter(p=>p.p<=1);
+    pkts.forEach(pk => {
+      pk.p += pk.sp;
+      const seg = pk.p * (NODES.length-1);
+      const si = Math.min(Math.floor(seg), NODES.length-2);
+      const st = seg - si;
+      pk.col = NODES[si].col;
+      const a=np(si), b=np(si+1);
+      const px=lerp(a.x+30,b.x-30,st), py=a.y+Math.sin(st*Math.PI)*-14;
+      // Trail
+      for(let i=1;i<=4;i++){
+        const tp=Math.max(0,pk.p-pk.sp*i*2);
+        const tseg=tp*(NODES.length-1);
+        const tsi=Math.min(Math.floor(tseg),NODES.length-2);
+        const tst=tseg-tsi;
+        const ta=np(tsi),tb=np(tsi+1);
+        const tpx=lerp(ta.x+30,tb.x-30,tst);
+        const tpy=ta.y+Math.sin(tst*Math.PI)*-14;
+        ctx.beginPath(); ctx.arc(tpx,tpy,2.5-i*0.4,0,Math.PI*2);
+        ctx.fillStyle=pk.col+Math.floor((1-i/5)*80).toString(16).padStart(2,'0');
+        ctx.fill();
+      }
+      // Packet
+      ctx.beginPath(); ctx.arc(px,py,4,0,Math.PI*2);
+      ctx.fillStyle=pk.col;
+      ctx.shadowColor=pk.col; ctx.shadowBlur=12;
+      ctx.fill(); ctx.shadowBlur=0;
+    });
+
+    // Nodes
+    NODES.forEach((nd,i)=>{
+      const pos=np(i);
+      const pulse=Math.sin(t*0.05+i*1.4)*3;
+
+      // Outer glow
+      const grd=ctx.createRadialGradient(pos.x,pos.y,0,pos.x,pos.y,36+pulse);
+      grd.addColorStop(0,nd.col+'28');
+      grd.addColorStop(1,'transparent');
+      ctx.beginPath(); ctx.arc(pos.x,pos.y,36+pulse,0,Math.PI*2);
+      ctx.fillStyle=grd; ctx.fill();
+
+      // Outer ring
+      ctx.beginPath(); ctx.arc(pos.x,pos.y,28,0,Math.PI*2);
+      ctx.strokeStyle=nd.col+'55'; ctx.lineWidth=1; ctx.stroke();
+
+      // Inner fill
+      ctx.beginPath(); ctx.arc(pos.x,pos.y,24,0,Math.PI*2);
+      ctx.fillStyle='#1A1A1A'; ctx.fill();
+      ctx.strokeStyle=nd.col+'CC'; ctx.lineWidth=1.5; ctx.stroke();
+
+      // Icon dot
+      ctx.beginPath(); ctx.arc(pos.x,pos.y,6,0,Math.PI*2);
+      ctx.fillStyle=nd.col; ctx.shadowColor=nd.col; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0;
+
+      // Label
+      ctx.font='600 11px "IBM Plex Sans",sans-serif';
+      ctx.fillStyle='#F2F2F2'; ctx.textAlign='center'; ctx.textBaseline='top';
+      ctx.fillText(nd.label, pos.x, pos.y+34);
+
+      // Sub
+      ctx.font='400 10px "IBM Plex Mono",monospace';
+      ctx.fillStyle=nd.col+'CC';
+      ctx.fillText(nd.sub, pos.x, pos.y+49);
+    });
+
+    // Top-left label
+    ctx.font='500 10px "IBM Plex Mono",monospace';
+    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillText('// evalflow · pipeline · live', 16, 10);
+
+    // Pulse dot
+    const da=(Math.sin(t*.1)+1)/2;
+    ctx.beginPath(); ctx.arc(W-18,16,4,0,Math.PI*2);
+    ctx.fillStyle='#4ECDC4';
+    ctx.shadowColor='#4ECDC4'; ctx.shadowBlur=da*10;
+    ctx.fill(); ctx.shadowBlur=0;
+
+    t++;
+    if(t%40===0) spawnPkt();
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  spawnPkt(); spawnPkt();
+  draw();
+})();
+
+/* ===== HIW CANVAS ===== */
+const hiwCanvasData = [
+  {
+    title: 'Ingest',
+    col: '#6B7EFF',
+    draw: function(ctx,W,H,t){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle='#141414'; ctx.fillRect(0,0,W,H);
+
+      // Show 3 document types floating in
+      const docs = [
+        { x:W*.2, y:H*.35, label:'report.pdf', w:80, h:100, progress: Math.min(1,(t-20)/60) },
+        { x:W*.5, y:H*.3,  label:'docs.url',   w:80, h:60,  progress: Math.min(1,(t-40)/60) },
+        { x:W*.78,y:H*.38, label:'image.png',  w:80, h:80,  progress: Math.min(1,(t-60)/60) },
+      ];
+
+      docs.forEach((d,i) => {
+        const alpha = Math.max(0,d.progress);
+        const oy = (1-d.progress)*20;
+        ctx.save(); ctx.globalAlpha = alpha;
+        ctx.translate(d.x, d.y+oy);
+
+        // Doc card
+        ctx.fillStyle='#222';
+        ctx.strokeStyle = this.col+'99';
+        ctx.lineWidth=1;
+        roundRect(ctx,-d.w/2,-d.h/2,d.w,d.h,6);
+        ctx.fill(); ctx.stroke();
+
+        // Lines inside
+        ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+        for(let l=0;l<3;l++){
+          const lw = d.w*(.5+Math.random()*.3);
+          ctx.beginPath(); ctx.moveTo(-d.w/2+10,-d.h/2+20+l*14); ctx.lineTo(-d.w/2+10+lw,-d.h/2+20+l*14); ctx.stroke();
+        }
+
+        // Label
+        ctx.font='500 10px "IBM Plex Mono",monospace'; ctx.fillStyle=this.col; ctx.textAlign='center'; ctx.textBaseline='bottom';
+        ctx.fillText(d.label, 0, d.h/2+16);
+        ctx.restore();
+      });
+
+      // Arrow pointing to centre funnel
+      if(t>80){
+        const alpha = Math.min(1,(t-80)/30);
+        ctx.save(); ctx.globalAlpha=alpha;
+        ctx.fillStyle=this.col;
+        ctx.font='600 12px "IBM Plex Sans",sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('→ Structured extraction complete', W/2, H*.8);
+        ctx.restore();
+      }
+    }
+  },
+  {
+    title: 'Generate',
+    col: '#4ECDC4',
+    draw: function(ctx,W,H,t){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle='#141414'; ctx.fillRect(0,0,W,H);
+
+      // Show a source block on left, expanding queries on right
+      ctx.fillStyle='#1E1E1E'; ctx.strokeStyle=this.col+'55'; ctx.lineWidth=1;
+      roundRect(ctx,20,H/2-50,120,100,8); ctx.fill(); ctx.stroke();
+      ctx.font='500 10px "IBM Plex Mono",monospace'; ctx.fillStyle=this.col+'AA'; ctx.textAlign='center';
+      ctx.fillText('source doc', 80, H/2+65);
+
+      // Lines
+      ctx.strokeStyle=this.col+'44'; ctx.lineWidth=1; ctx.setLineDash([3,4]);
+      const queries = ['What is X?', 'Explain Y...', 'Compare A vs B', 'Edge: empty input', 'Adversarial Q?'];
+      queries.forEach((q,i) => {
+        const n = Math.floor(t/15)-i;
+        if(n<=0) return;
+        const alpha = Math.min(1,n/8);
+        const qy = H/2-60+(i*26);
+        ctx.save(); ctx.globalAlpha=alpha;
+        ctx.beginPath(); ctx.moveTo(145,H/2); ctx.lineTo(W-140,qy+10); ctx.stroke();
+        ctx.fillStyle='#222'; ctx.strokeStyle=this.col+'77'; ctx.setLineDash([]);
+        roundRect(ctx,W-138,qy,132,22,5); ctx.fill(); ctx.stroke();
+        ctx.font='400 10px "IBM Plex Mono",monospace'; ctx.fillStyle='#C4C4C4'; ctx.textAlign='left';
+        ctx.fillText(q, W-130, qy+14);
+        ctx.restore();
+        ctx.setLineDash([3,4]);
+      });
+      ctx.setLineDash([]);
+
+      if(t>70){
+        ctx.save(); ctx.globalAlpha=Math.min(1,(t-70)/20);
+        ctx.font='600 11px "IBM Plex Sans",sans-serif'; ctx.fillStyle=this.col;
+        ctx.textAlign='center'; ctx.textBaseline='bottom';
+        ctx.fillText('✓ 5,000+ test cases generated', W/2, H-16);
+        ctx.restore();
+      }
+    }
+  },
+  {
+    title: 'Evaluate',
+    col: '#F7C948',
+    draw: function(ctx,W,H,t){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle='#141414'; ctx.fillRect(0,0,W,H);
+
+      // Score bars
+      const items = [
+        { label:'Accuracy',   score:.91, pass:true },
+        { label:'Relevance',  score:.87, pass:true },
+        { label:'Robustness', score:.73, pass:true },
+        { label:'Edge Cases', score:.61, pass:false },
+        { label:'Consistency',score:.84, pass:true },
+      ];
+
+      const bw = W-80, bh=24, by0=30;
+      items.forEach((item,i) => {
+        const delay = i*15;
+        const prog = Math.max(0,Math.min(1,(t-delay)/40));
+        const y = by0+i*(bh+14);
+        ctx.font='500 11px "IBM Plex Mono",monospace'; ctx.fillStyle='#C4C4C4'; ctx.textAlign='left'; ctx.textBaseline='middle';
+        ctx.fillText(item.label, 16, y+bh/2);
+        // Track
+        ctx.fillStyle='#222'; roundRect(ctx,110,y,bw-110,bh,4); ctx.fill();
+        // Fill
+        const fillW=(bw-110)*item.score*prog;
+        ctx.fillStyle=item.pass ? this.col+'CC' : '#E06C75CC';
+        roundRect(ctx,110,y,fillW,bh,4); ctx.fill();
+        // Score
+        ctx.font='600 11px "IBM Plex Mono",monospace';
+        ctx.fillStyle=item.pass ? this.col : '#E06C75';
+        ctx.textAlign='right';
+        ctx.fillText((item.score*100*prog).toFixed(0)+'%', W-16, y+bh/2);
+      });
+
+      if(t>90){
+        ctx.save(); ctx.globalAlpha=Math.min(1,(t-90)/20);
+        ctx.font='600 12px "IBM Plex Sans",sans-serif'; ctx.fillStyle=this.col;
+        ctx.textAlign='center'; ctx.textBaseline='bottom';
+        ctx.fillText('4/5 metrics pass · 1 flagged for review', W/2, H-12);
+        ctx.restore();
+      }
+    }
+  },
+  {
+    title: 'Monitor',
+    col: '#E06C75',
+    draw: function(ctx,W,H,t){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle='#141414'; ctx.fillRect(0,0,W,H);
+
+      // Line chart showing drift
+      const pts = 30;
+      const data = Array.from({length:pts},(_, i)=>{
+        if(i<18) return .85+Math.sin(i*.4)*.04;
+        if(i===20) return .72;
+        if(i>20) return .68+Math.sin(i*.3)*.03;
+        return .82;
+      });
+
+      const px0=40, py0=20, cw=W-80, ch=H-80;
+      const shown = Math.min(pts,Math.floor(t/4));
+
+      // Threshold line
+      ctx.strokeStyle='rgba(255,255,255,0.2)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(px0,py0+ch*.2); ctx.lineTo(px0+cw,py0+ch*.2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font='400 10px "IBM Plex Mono",monospace'; ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.textAlign='right'; ctx.textBaseline='middle';
+      ctx.fillText('threshold 80%', px0+cw-4, py0+ch*.2);
+
+      // Chart line
+      if(shown>1){
+        ctx.beginPath();
+        for(let i=0;i<shown;i++){
+          const x=px0+(i/(pts-1))*cw, y=py0+ch*(1-data[i]);
+          i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        }
+        const grad=ctx.createLinearGradient(px0,0,px0+cw,0);
+        grad.addColorStop(0,'#6B7EFF'); grad.addColorStop(.65,'#6B7EFF'); grad.addColorStop(1,this.col);
+        ctx.strokeStyle=grad; ctx.lineWidth=2; ctx.stroke();
+
+        // Area fill
+        ctx.lineTo(px0+(shown-1)/(pts-1)*cw,py0+ch);
+        ctx.lineTo(px0,py0+ch); ctx.closePath();
+        const agrad=ctx.createLinearGradient(0,py0,0,py0+ch);
+        agrad.addColorStop(0,'rgba(107,126,255,0.2)'); agrad.addColorStop(1,'transparent');
+        ctx.fillStyle=agrad; ctx.fill();
+
+        // Current dot
+        const li=shown-1;
+        const lx=px0+(li/(pts-1))*cw, ly=py0+ch*(1-data[li]);
+        const dotcol=li>=20?this.col:'#6B7EFF';
+        ctx.beginPath(); ctx.arc(lx,ly,5,0,Math.PI*2);
+        ctx.fillStyle=dotcol; ctx.shadowColor=dotcol; ctx.shadowBlur=10; ctx.fill(); ctx.shadowBlur=0;
+      }
+
+      // Drift alert
+      if(t>80){
+        const alpha=Math.min(1,(t-80)/20);
+        ctx.save(); ctx.globalAlpha=alpha;
+        ctx.fillStyle='rgba(224,108,117,0.12)'; ctx.strokeStyle='#E06C7599'; ctx.lineWidth=1;
+        roundRect(ctx,W/2-100,H-54,200,36,8); ctx.fill(); ctx.stroke();
+        ctx.font='600 12px "IBM Plex Sans",sans-serif'; ctx.fillStyle='#E06C75';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('⚠  Drift detected — alert sent', W/2, H-36);
+        ctx.restore();
+      }
+    }
+  }
+];
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+let hiwT = 0, currentDrawStep = 0, hiwAF;
+const hiwCv = document.getElementById('hiw-canvas');
+const hiwCtx = hiwCv ? hiwCv.getContext('2d') : null;
+let hiwW, hiwH, hiwDpr;
+
+function resizeHIW(){
+  if(!hiwCv) return;
+  hiwDpr = window.devicePixelRatio||1;
+  const r = hiwCv.getBoundingClientRect();
+  hiwW=r.width; hiwH=r.height;
+  hiwCv.width=hiwW*hiwDpr; hiwCv.height=hiwH*hiwDpr;
+  hiwCtx.scale(hiwDpr,hiwDpr);
+}
+
+function drawHIW(step){
+  if(hiwAF) cancelAnimationFrame(hiwAF);
+  currentDrawStep = step;
+  hiwT = 0;
+  function loop(){
+    if(!hiwCv) return;
+    hiwCanvasData[currentDrawStep].draw(hiwCtx, hiwW, hiwH, hiwT);
+    hiwT++;
+    if(currentDrawStep===step) hiwAF=requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+if(hiwCv){ resizeHIW(); window.addEventListener('resize',resizeHIW); drawHIW(0); }
+
+/* ===== FLYWHEEL CANVAS ===== */
+(function(){
+  const cv = document.getElementById('flywheel-canvas');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  let W,H,dpr,t=0;
+  const STEPS=[
+    {label:'Generate',  col:'#6B7EFF'},
+    {label:'Review',    col:'#4ECDC4'},
+    {label:'Baseline',  col:'#F7C948'},
+    {label:'Re-test',   col:'#E06C75'},
+  ];
+
+  function resize(){
+    dpr=window.devicePixelRatio||1;
+    const r=cv.getBoundingClientRect();
+    W=r.width; H=r.height;
+    cv.width=W*dpr; cv.height=H*dpr;
+    ctx.scale(dpr,dpr);
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#0D0D0D'; ctx.fillRect(0,0,W,H);
+
+    const cx=W/2,cy=H/2,r=Math.min(W,H)*.36;
+    const rot=t*.008;
+
+    // Orbit ring
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+    ctx.setLineDash([4,10]); ctx.stroke(); ctx.setLineDash([]);
+
+    // Arcs
+    for(let i=0;i<STEPS.length;i++){
+      const a0=(i/STEPS.length)*Math.PI*2+rot+.28;
+      const a1=((i+1)/STEPS.length)*Math.PI*2+rot-.28;
+      const mid=(a0+a1)/2;
+      ctx.beginPath(); ctx.arc(cx,cy,r,a0,a1);
+      ctx.strokeStyle=STEPS[i].col+'AA'; ctx.lineWidth=2.5; ctx.stroke();
+
+      // Arrow
+      const mx=cx+Math.cos(mid)*r, my=cy+Math.sin(mid)*r;
+      ctx.save(); ctx.translate(mx,my); ctx.rotate(mid+Math.PI/2);
+      ctx.beginPath(); ctx.moveTo(0,-5.5); ctx.lineTo(4,3); ctx.lineTo(-4,3); ctx.closePath();
+      ctx.fillStyle=STEPS[i].col+'AA'; ctx.fill();
+      ctx.restore();
+    }
+
+    // Center
+    const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,36);
+    cg.addColorStop(0,'rgba(255,255,255,0.06)'); cg.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(cx,cy,36,0,Math.PI*2); ctx.fillStyle=cg; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx,cy,28,0,Math.PI*2);
+    ctx.fillStyle='#181818'; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.font='600 9px "IBM Plex Mono",monospace'; ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('ALWAYS', cx, cy-6);
+    ctx.fillText('ON', cx, cy+6);
+
+    // Nodes
+    STEPS.forEach((step,i)=>{
+      const angle=(i/STEPS.length)*Math.PI*2+rot;
+      const nx=cx+Math.cos(angle)*r, ny=cy+Math.sin(angle)*r;
+      const pulse=Math.sin(t*.06+i*1.5)*2.5;
+
+      // Glow
+      const gg=ctx.createRadialGradient(nx,ny,0,nx,ny,28+pulse);
+      gg.addColorStop(0,step.col+'33'); gg.addColorStop(1,'transparent');
+      ctx.beginPath(); ctx.arc(nx,ny,28+pulse,0,Math.PI*2); ctx.fillStyle=gg; ctx.fill();
+
+      // Node
+      ctx.beginPath(); ctx.arc(nx,ny,20,0,Math.PI*2);
+      ctx.fillStyle='#1A1A1A'; ctx.fill();
+      ctx.strokeStyle=step.col+'CC'; ctx.lineWidth=1.5; ctx.stroke();
+
+      // Inner dot
+      ctx.beginPath(); ctx.arc(nx,ny,5,0,Math.PI*2);
+      ctx.fillStyle=step.col; ctx.shadowColor=step.col; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0;
+
+      // Labels
+      const lr=r+42;
+      const lx=cx+Math.cos(angle)*lr, ly=cy+Math.sin(angle)*lr;
+      ctx.font='600 11px "IBM Plex Sans",sans-serif'; ctx.fillStyle=step.col; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(step.label,lx,ly);
+    });
+
+    // Orbiting data packet
+    const pa = t*.04;
+    const px2=cx+Math.cos(pa)*r, py2=cy+Math.sin(pa)*r;
+    ctx.beginPath(); ctx.arc(px2,py2,4.5,0,Math.PI*2);
+    ctx.fillStyle='#FFFFFF'; ctx.shadowColor='#FFFFFF'; ctx.shadowBlur=12; ctx.fill(); ctx.shadowBlur=0;
+
+    t++;
+    requestAnimationFrame(draw);
+  }
+
+  resize(); window.addEventListener('resize',resize); draw();
+})();
+</script>
+</body>
+</html>
